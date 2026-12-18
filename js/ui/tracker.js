@@ -34,7 +34,16 @@ export function initTracker(value, options = {}) {
 }
 export function isTracking() { return trackedId !== null; }
 
+// High-resolution aerial coverage ends offshore. Keep water visible beneath
+// missing tiles and mute blank imagery when following a vessel.
+function setMarineView(enabled) {
+  if (map?.getLayer('linz-aerial-layer')) {
+    map.setPaintProperty('linz-aerial-layer', 'raster-opacity', enabled ? .26 : 1);
+  }
+}
+
 export function startTracking(entity, type) {
+  setMarineView(entity.mode === 'ferry');
   onStart();
   trackedId = type === 'transport' ? entity.id : entity.icao24;
   trackedType = type;
@@ -67,7 +76,7 @@ export function stopTracking() {
   infoBtn.classList.remove('active');
   infoBtn.setAttribute('aria-expanded', 'false');
   if (marker) { marker.remove(); marker = null; }
-  if (wasTracking) map?.stop();
+  if (wasTracking) { map?.stop(); setMarineView(false); }
 }
 
 function findEntity(vehicles, aircraft) {

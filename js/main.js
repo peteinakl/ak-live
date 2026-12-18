@@ -88,8 +88,10 @@ function followTarget(mode) {
   // Prefer movement, then proximity to the current view. Never rank by raw feed speed.
   const centre = map.getCenter();
   const distance = v => centre.distanceTo(v.position);
-  return candidates.sort((a, b) => Number(b.speed > 1.4) - Number(a.speed > 1.4)
-    || distance(a) - distance(b))[0];
+  const bounds = map.getBounds();
+  const nearby = candidates.filter(v => bounds.contains(v.position));
+  return (nearby.length ? nearby : candidates).sort((a, b) =>
+    Number(b.speed > 1.4) - Number(a.speed > 1.4) || distance(a) - distance(b))[0];
 }
 
 function updateUI() {
