@@ -3,6 +3,7 @@
   "private": true,
   "description": "Auckland Live — local dev support and Cloudflare deploy",
   "scripts": {
+    "start": "npm run dev:worker",
     "test": "node --test tests/*.test.js",
     "build": "node scripts/build.mjs",
     "dev:worker": "node scripts/build.mjs && wrangler dev",
