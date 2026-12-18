@@ -2,7 +2,7 @@
 
 Explore Auckland's buses, trains, ferries, traffic and weather on a live 3D map. Share the [live Cloudflare demo](https://ak-live.peter-mangin.workers.dev/) with anyone. On this branch, `npm start` launches the [Worker preview](http://127.0.0.1:8787/).
 
-![Public harbour view with ferries crossing Waitematā Harbour and traffic on the Harbour Bridge](ak-live1.png)
+![Public harbour view with ferries crossing Waitematā Harbour and traffic on the Harbour Bridge](waitemata-harbour-3d.png)
 
 ## Which version should I run?
 
@@ -35,7 +35,7 @@ The shared build sets `FLIGHTS: false` because the project could not reliably fe
 3. **Change perspective.** Press Escape or select empty map space to release tracking. Switch between **Aerial** and **Night**, choose a scene or press Play for a tour that changes scene every 14 seconds. In the local Airport scene, flights take priority and ground transport switches off.
 4. **Read the conditions.** City weather includes wind, humidity and a 24-hour forecast. The briefing shows recent vehicles in view and the peak rain probability over the next six hours. The transport layer count covers the wider feed.
 
-![Cloudflare tracking Ngarapa on route BAYS with estimated speed, observation age and wake](ak-live2.png)
+![Cloudflare tracking Ngarapa on route BAYS with estimated speed, observation age and wake](ngarapa-ferry-tracking.png)
 
 *The public demo following Ngarapa. The tracker shows the age of the observation and how the speed was estimated.*
 
