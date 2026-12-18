@@ -13,7 +13,7 @@ Use Node 24. On macOS the launchers use Homebrew's node@24 when available. Keep 
 
 Both use `config.local.js`. For the preview, install dependencies with `npm ci` and set the Worker secrets in `.dev.vars`. Keep these files private.
 
-Start in City centre. After two updates, choose Harbour and use **Follow → Ferry**. The buttons prefer moving vehicles and disable when there are no fresh observations. Escape releases tracking. The play button cycles through the available scenes. The site pauses after five minutes without input.
+The map opens over Waitematā Harbour. After two updates, use **Follow → Ferry**. The buttons prefer moving vehicles and disable when there are no fresh observations. Escape releases tracking. The play button cycles through the available scenes. The site pauses after five minutes without input.
 
 Models use typical dimensions in metres with a minimum size for visibility at wider views. They are illustrative and do not identify exact vehicle models. The local server serves only the frontend, browser tile keys and proxy routes.
 
