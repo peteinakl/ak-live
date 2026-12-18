@@ -1,4 +1,4 @@
-# Auckland Live
+# Auckland Live — full local API edition
 
 Real-time geospatial dashboard for Auckland — public transport, aircraft, and weather rendered over a vector basemap using MapLibre GL JS and deck.gl.
 
