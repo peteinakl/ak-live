@@ -1,185 +1,137 @@
 # Auckland Live — full local API edition
 
-Real-time geospatial dashboard for Auckland — public transport, aircraft, and weather rendered over a vector basemap using MapLibre GL JS and deck.gl.
+Explore Auckland's buses, trains, ferries, traffic and weather on a live 3D map. Run the full app with your own keys, including OpenSky aircraft and the Airport scene. On this branch, `npm start` launches the [local server](http://127.0.0.1:3001/).
 
-## Presentation setup
+![Local harbour view with aircraft, ferries, buses and live traffic](ak-live-local.png)
 
-Use Node 24. On macOS the launchers use Homebrew's node@24 when available. Keep the terminal window open.
+## Which version should I run?
 
-| Edition | Launcher | Browser |
+Both branches contain the same map, local server and Cloudflare Worker. The branch determines what `npm start` launches. You can run either edition from either checkout with the explicit commands below.
+
+| | [Cloudflare demo](https://github.com/peteinakl/ak-live/tree/codex/cloudflare-demo) | [Full local API](https://github.com/peteinakl/ak-live/tree/codex/local-full-api) |
 | --- | --- | --- |
-| Full local app with OpenSky | `Auckland Live.command` or `node proxy.js` | http://127.0.0.1:3001/ |
-| Cloudflare preview | `Cloudflare Preview.command` or `npm run dev:worker` | http://127.0.0.1:8787/ |
+| Best for | Sharing one public link with an audience | Running on your own computer with your own API accounts |
+| Branch | `codex/cloudflare-demo` | `codex/local-full-api` |
+| Default startup | Builds `dist/` and starts Wrangler | Starts `proxy.js` directly from source |
+| Explicit command | `npm run dev:worker` | `node proxy.js` |
+| macOS launcher | `Cloudflare Preview.command` | `Auckland Live.command` |
+| Local address | [127.0.0.1:8787](http://127.0.0.1:8787/) | [127.0.0.1:3001](http://127.0.0.1:3001/) |
+| Auckland Transport | Every 20 seconds through `/api/at/vehiclelocations`. Viewers share a cached feed. | Every 10 seconds through `/at/vehiclelocations`. Each active tab requests its own updates. |
+| Flights | Disabled in the build. No flight layer, flight briefing or Airport scene. | OpenSky every 10 seconds through `/opensky/states/all`, with aircraft tracking and altitude-coloured trails. |
+| Scenes | Harbour, City centre, Region | Harbour, City centre, Airport, Region |
+| Traffic | Worker proxies TomTom tiles at `/api/traffic/`. Edge caching and daily limits apply. | Browser requests tiles directly from TomTom. Usage counts against your own account. |
+| Keys sent to browser | MapTiler and LINZ | MapTiler, LINZ and TomTom |
+| Server credentials | AT and TomTom in Worker secrets or preview `.dev.vars` | AT and OpenSky in `config.local.js`, read by the loopback server |
+| Deployment | `npm run deploy` publishes the shared build | No deployment needed. Running the deploy command here also publishes the shared build with flights disabled. |
 
-Both use `config.local.js`. For the preview, install dependencies with `npm ci` and set the Worker secrets in `.dev.vars`. Keep these files private.
+The shared build sets `FLIGHTS: false` because the project could not reliably fetch aircraft data from Cloudflare's network. Use the local server to demonstrate flights. Adding OpenSky credentials to the Worker alone will not enable them.
 
-The map opens over Waitematā Harbour. Traffic appears as tiles arrive. Turning it off keeps it off across scenes and basemaps until reload. After two updates, use **Follow → Ferry**. The buttons prefer moving vehicles and disable when there are no fresh observations. Escape releases tracking. The play button cycles through the available scenes. The site pauses after five minutes without input.
+[Compare the public harbour view](ak-live1.png) · [See the setup instructions](#run-it-yourself)
 
-Models use typical dimensions in metres with a minimum size for visibility at wider views. They are illustrative and do not identify exact vehicle models. The local server serves only the frontend, browser tile keys and proxy routes.
+## Explore the map
 
-## Config
+1. **Start over Waitematā Harbour.** Look for teal ferries, blue buses and orange trains. Grey dots indicate vehicles with no confirmed mode. Traffic appears as tiles arrive. Switch it off in **Live layers** to keep it off across scenes and basemaps until reload.
+2. **Follow a vehicle.** Select a model or choose **Ferry**, **Train** or **Bus** under **Auckland now**. The buttons prefer fresh vehicles in view, then moving vehicles and those nearer the centre. They disable when no recent positions are available. Allow two distinct GPS observations for a speed estimate.
+3. **Change perspective.** Press Escape or select empty map space to release tracking. Switch between **Aerial** and **Night**, choose a scene or press Play for a tour that changes scene every 14 seconds. In the local Airport scene, flights take priority and ground transport switches off.
+4. **Read the conditions.** City weather includes wind, humidity and a 24-hour forecast. The briefing shows recent vehicles in view and the peak rain probability over the next six hours. The transport layer count covers the wider feed.
 
-Copy the example config and fill in your keys:
+![Cloudflare tracking Ngarapa on route BAYS with estimated speed, observation age and wake](ak-live2.png)
 
-```bash
-cp config.local.example.js config.local.js
+*The public demo following Ngarapa. The tracker shows the age of the observation and how the speed was estimated.*
+
+![Local Airport scene showing aircraft near Auckland Airport and over Manukau Harbour](ak-live-airport.png)
+
+*The local Airport scene, zoomed out to show the approaches. Select a plane to follow its heading, altitude and ground speed.*
+
+Both editions use [MapLibre](https://maplibre.org/) with LINZ aerial imagery or a dark MapTiler street map. [deck.gl](https://deck.gl/) draws the 3D vehicles, two-minute trails and rain radar. The browser fetches [Open-Meteo](https://open-meteo.com/) weather every five minutes and [RainViewer](https://www.rainviewer.com/api.html) radar metadata every ten minutes. Neither weather feed requires a key.
+
+On small screens the panels collapse to leave more of the map visible. Reduced motion disables camera animation and position interpolation. Feed polling pauses in hidden tabs and after five minutes without interaction. Interact with the page to resume.
+
+## Run it yourself
+
+Use Node.js 24 and a WebGL-capable browser. The macOS launchers use Homebrew's `node@24` when available. Keep the server terminal open. The [public demo](https://ak-live.peter-mangin.workers.dev/) requires no local setup.
+
+### Configure the keys
+
+From the repository root, create the private config once. Keep an existing config if you already have one.
+
+```sh
+test -f config.local.js || cp config.local.example.js config.local.js
 ```
 
-```js
-// config.local.js
-export const CONFIG = {
-  MAPTILER_KEY: '...',           // maptiler.com — free tier
-  AT_API_KEY: '...',             // dev-portal.at.govt.nz — free
-  OPENSKY_CLIENT_ID: '...',      // opensky-network.org — free account
-  OPENSKY_CLIENT_SECRET: '...',
-  LINZ_API_KEY: '...',           // basemaps.linz.govt.nz — free
-  TOMTOM_API_KEY: '...',         // developer.tomtom.com — free tier
-};
+| Provider | Full local app | Cloudflare preview and production |
+| --- | --- | --- |
+| [LINZ](https://basemaps.linz.govt.nz/) | `LINZ_API_KEY` in `config.local.js` | Same file at build time |
+| [MapTiler](https://cloud.maptiler.com/) | `MAPTILER_KEY` in `config.local.js` | Same file at build time |
+| [Auckland Transport](https://dev-portal.at.govt.nz/) | `AT_API_KEY` in `config.local.js` | `AT_API_KEY` as a Worker secret |
+| [TomTom](https://developer.tomtom.com/) | `TOMTOM_API_KEY` in `config.local.js` | `TOMTOM_API_KEY` as a Worker secret |
+| [OpenSky](https://opensky-network.org/) | `OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET` in `config.local.js` | Unused |
+
+Keep `config.local.js` and `.dev.vars` out of Git. Restrict browser-facing keys to the appropriate origins where the provider supports it. Never serve the repository root with a generic static server.
+
+### Full local app
+
+Fill in all six values in `config.local.js`, then run the following command. The local server uses Node's built-in modules and needs no build or npm install.
+
+```sh
+node proxy.js
 ```
 
-`config.local.js` is gitignored. Never commit it.
+Open [the full local app](http://127.0.0.1:3001/). The server binds to loopback, serves the frontend, injects the AT key and caches the OpenSky OAuth token. Only the three browser tile keys appear in the config served to the page.
 
-## API keys
+### Cloudflare preview
 
-| API | Where to get it | Cost |
-|-----|----------------|------|
-| MapTiler | [cloud.maptiler.com](https://cloud.maptiler.com) | Free (100k req/month) |
-| Auckland Transport | [dev-portal.at.govt.nz](https://dev-portal.at.govt.nz) | Free |
-| OpenSky Network | [opensky-network.org](https://opensky-network.org) | Free (4k credits/day authenticated) |
-| LINZ Basemaps | [basemaps.linz.govt.nz](https://basemaps.linz.govt.nz) | Free |
-| TomTom | [developer.tomtom.com](https://developer.tomtom.com) | Free (50k tile req/day) |
-| Open-Meteo | — | No key needed |
+Set the LINZ and MapTiler values in `config.local.js`. Create `.dev.vars` in the repository root with the two Worker credentials.
 
-## Architecture
-
-```
-Browser (MapLibre + deck.gl)
-  ↓
-proxy.js :3001              ← local dev only
-  ├── /at/*      → api.at.govt.nz          (injects AT key)
-  └── /opensky/* → opensky-network.org     (OAuth2 client credentials)
-
-Open-Meteo  → direct from browser (no auth)
-LINZ        → direct from browser (key in tile URL, domain-safe)
-TomTom      → direct from browser locally; via the Worker in production
+```dotenv
+AT_API_KEY=replace_with_your_at_key
+TOMTOM_API_KEY=replace_with_your_tomtom_key
 ```
 
-The proxy is only needed locally. In production a Cloudflare Worker replaces it (see Deploying).
+```sh
+npm ci
+npm run dev:worker
+```
 
-## Deploying (shared demo)
+Open [the Worker preview](http://127.0.0.1:8787/). Keep port 8787 so the browser routes requests to the Worker. Rebuild after editing frontend files because Wrangler serves the copy in `dist/`.
 
-One Cloudflare Worker serves the static site and proxies the keyed APIs. It is built for a shared demo on free-tier quotas: upstream usage stays fixed however many people open the link.
+### Publish the shared demo
 
-- **AT** goes through one global Durable Object. It refreshes at most every 20s, shares each upstream call across all viewers, and enforces a daily budget (`AT_DAILY_BUDGET` in `wrangler.jsonc`).
-- **Flights are hidden on the shared demo.** OpenSky, adsb.lol and adsb.fi all refuse requests from Cloudflare's network (timeout, 429 and 403 respectively), so the build sets `FLIGHTS: false`. Local dev keeps OpenSky flights through `proxy.js`.
-- **TomTom traffic tiles** are proxied (the key stays server-side), limited to z10–15 over greater Auckland, and capped by `TILE_DAILY_BUDGET`. The Worker reuses successful traffic tiles at the same edge for three minutes before spending another budget slot.
-- **The browser** only receives the MapTiler and LINZ keys. Restrict the MapTiler key's allowed origins to the demo URL in the MapTiler dashboard.
-- **Idle pause:** after 5 minutes without interaction, polling stops until the viewer taps to resume.
+The preview stays on your machine. To publish, use the Cloudflare account that owns the `ak-live` Worker. Run the secret commands on first setup or when rotating credentials. Wrangler prompts for each value. Preview secrets do not upload automatically.
 
-```bash
+```sh
 npx wrangler login
 npx wrangler secret put AT_API_KEY
 npx wrangler secret put TOMTOM_API_KEY
-npm run deploy                                # builds dist/ then wrangler deploy
+npm run deploy
 ```
 
-`scripts/build.mjs` copies only `index.html`, `css/` and `js/` into `dist/`, writes a public-keys-only `config.local.js`, and aborts if any server-only secret appears in the bundle. To test the Worker locally, put the two secrets in `.dev.vars` and run `npm run dev:worker`. Open it at `http://[::1]:8787`: localhost on port 8787 also works.
+[The build script](scripts/build.mjs) copies only `index.html`, `css/` and `js/`, generates a browser config with traffic proxying enabled and flights disabled, then scans the output for configured server secrets. Documentation and screenshots stay out of the deployed bundle.
 
-## Stack
+### Shared usage limits
 
-- **[MapLibre GL JS v4](https://maplibre.org/)** — vector basemap (MapTiler streets-v2) or LINZ aerial imagery
-- **[deck.gl v9](https://deck.gl/)** — WebGL overlay for transport/aircraft layers
-- **[TomTom Traffic API](https://developer.tomtom.com/traffic-api/documentation/traffic-flow/raster-flow-tiles)** — real-time flow tiles (MapLibre raster layer)
-- **[RainViewer](https://www.rainviewer.com/api.html)** — rain radar tile (free, no key)
-- **[Open-Meteo](https://open-meteo.com/)** — weather conditions (free, no key)
-- Vanilla JS ES modules, no build step
+[Worker configuration](wrangler.jsonc) sets the budgets. They reset at midnight UTC and apply only to requests through the Worker.
 
-## Data layers
+- **AT** uses one global Durable Object to share concurrent requests and wait at least 20 seconds between upstream attempts. The cap is 4,000 attempts per day. On failure or exhaustion, the Worker can return its last successful response. Check the vehicle's observation age to judge freshness.
+- **TomTom** covers greater Auckland at tile zooms 10–15. Closer views reuse zoom-15 tiles. A successful tile can be reused at the same edge for three minutes. Cache hits there spend no extra budget. The cap is 20,000 tile reservations per day. When exhausted, the Worker returns transparent tiles.
+- Different viewpoints and different edge locations can still increase traffic usage. Browser requests for basemaps and weather bypass these budgets.
 
-| Layer | Source | Refresh | Routing |
-|-------|--------|---------|---------|
-| Public transport | Auckland Transport GTFS-RT | 10s | Via proxy |
-| Aircraft | OpenSky Network ADS-B | 10s | Via proxy |
-| Traffic flow | TomTom raster tiles | Live (tile cache) | Direct |
-| Rain radar | RainViewer | 10 min | Direct |
-| Weather HUD | Open-Meteo | 5 min | Direct |
-| Aerial imagery | LINZ Basemaps | Static | Direct |
+## How to interpret the data
 
-## What's built
+- **Vehicle type.** [Route matching](js/utils/route-modes.js) uses exact route IDs from the 17 December 2026 [AT timetable](https://gtfs.at.govt.nz/gtfs.zip), with limited fallbacks for older rail and ferry codes. To refresh the lookup, download the timetable and run `python3 scripts/routes.py /path/to/gtfs.zip`.
+- **Scale and motion.** The models use typical dimensions in metres and a minimum visible size at wide zooms. They represent vehicle categories. Positions interpolate between observed points without snapping to roads or predicting the next position. This can add up to ten seconds of display lag locally or twenty seconds in the demo, on top of feed delays.
+- **Speed.** [The GPS filter](js/utils/transport-quality.js) computes interval averages from observation times and straight-line distances. It ignores raw AT speed readings, duplicate timestamps and implausible jumps. Curves and very slow movement can produce low estimates. An unavailable speed does not imply a stopped vehicle.
+- **Freshness.** Old positions fade. A successful feed request may include older observations. The map does not predict delays, destinations or stop arrivals.
 
-- 3D transport models (blue buses, orange trains, teal ferries) and grey dots for unmatched observations with 2-min fading trails
-- Local aircraft models aligned to heading with altitude-coloured trails
-- **Vehicle follow mode** — select a vehicle to zoom in and track its motion
-  - Tracker HUD shows estimated speed, observation age, data quality and technical details
-  - On-map callout: selection ring and label above the vehicle
-  - Click empty map or ✕ to release; auto-releases if vehicle drops off the feed
-  - AT data quality note (ⓘ, transport only) — explains GPS speed estimates and uncertain vehicle modes
-- 24h hourly forecast strip (temperature, conditions, rain probability)
-- Rain radar overlay (RainViewer, refreshes every 10 min, linear-filtered for smooth rendering)
-- Weather HUD: temperature, conditions, wind, humidity
-- Layer toggles (transport, flights, weather, traffic)
-- Streets / Aerial basemap toggle (LINZ high-resolution orthophoto)
-- Real-time traffic flow overlay (TomTom, green=free flow → red=stopped)
-- iOS 26-style liquid glass UI (backdrop-filter, specular highlights, refraction gradients)
-- Map constrained to NZ North Island — pan and zoom bounds enforced
+<details>
+<summary>GPS filter thresholds</summary>
 
-## Known data quality issues
+Observations must be at most 120 seconds old, with ten seconds of clock tolerance. Valid intervals span 5–120 seconds. Displacements up to 12 metres count as stationary. Stops take effect immediately. Moving estimates use the middle sample of up to three sorted intervals.
 
-- **AT speed data**: Reported speed can spike to implausible values. Displayed speeds now use filtered GPS interval estimates instead; see the estimation rules below.
-- **AT vehicle mode**: Exact route IDs use the [AT timetable](https://gtfs.at.govt.nz/gtfs.zip) from 17 December 2026. Legacy rail and ferry codes have a limited fallback. Missing routes can remain unidentified. Regenerate with `python3 scripts/routes.py /path/to/gtfs.zip` when the timetable changes.
+The filter rejects speeds above approximately 140 km/h for buses and unidentified vehicles, 162 km/h for trains and 90 km/h for ferries. It also rejects acceleration above 3.5 m/s². These are plausibility checks. A rejected fix holds the last accepted position. After a gap longer than two minutes, the tracker needs a new pair of observations.
 
-## What's not built yet
+</details>
 
-- Authoritative route names, destinations and stop predictions
+## Checks
 
-## October 2026 visual and data-quality update
-
-The dashboard now uses a navy night map, readable glass panels, heading-oriented
-symbols, and smooth motion between received observations. Harbour, City centre,
-Airport and Region scenes set a composed camera and relevant layers; the optional
-tour stops when the user interacts with the map. Narrow screens collapse controls
-and the briefing into drawers. Reduced-motion settings disable interpolation and
-camera animation.
-
-The **Auckland now** briefing reports recent transit vehicles in the viewport,
-GPS-estimated movement, airborne/descending aircraft within the feed's coverage,
-and the peak city-centre rain probability over the next six hourly forecast slots.
-It does not infer delays, congestion trends, or departures from position data.
-Feed fetch ages, radar-frame age and individual observation ages are shown;
-stale feeds are identified and old objects become faint.
-
-### Transport speed estimation
-
-Raw GTFS speed readings are retained internally for diagnostics and are not used
-for the displayed speed. `js/utils/transport-quality.js` estimates interval-average
-speed from great-circle displacement and **vehicle observation timestamps**.
-
-- The first recent position has no speed estimate. Repeated/out-of-order timestamps
-  cannot create a new estimate or change the accepted position.
-- Displacement within 12 metres is treated as GPS jitter. A recent stop takes
-  effect immediately; moving estimates use the median of up to three intervals.
-- Estimates require observation intervals of 5–120 seconds and observations no
-  more than 120 seconds old (with 10 seconds of clock-skew tolerance).
-- Plausibility limits are 140 km/h for unknown transit mode, 162 km/h for inferred
-  rail and 90 km/h for inferred ferries. Changes greater than 3.5 m/s² are rejected.
-  These are configurable heuristics in the source, not verified physical limits.
-- A rejected fix holds the last accepted position and makes speed unavailable;
-  the next valid fix can recover against that anchor. Gaps longer than two minutes
-  re-anchor the vehicle and require another position before showing speed.
-
-Displayed speeds are labelled **estimated** (`~`), are not instantaneous speeds,
-and can understate travel around curves because the estimate uses straight-line
-GPS displacement. The 12-metre deadband can understate very slow movement.
-Displayed positions interpolate between received points and can lag the latest
-observation by up to ten seconds locally or twenty seconds on the shared demo. They are not predicted positions or road-snapped
-routes. Unknown vehicle modes are labelled **Transit**, avoiding false bus labels.
-
-The local API proxy binds to `127.0.0.1` and permits only HTTP loopback browser
-origins. Start the proxy and frontend together with `node proxy.js`. The UI pauses polling in hidden tabs, resumes on return, prevents overlapping
-requests per feed and times out feed requests after 15 seconds.
-
-Run the speed-filter and motion regression checks with:
-
-```bash
-node --test tests/*.test.js
-```
+Run `npm test` on either branch. Run `npm run build` with a configured `config.local.js` to check the public bundle. For a browser check, confirm traffic loads on Harbour, turn it off and switch scenes, then follow a ferry. The local app should also show Flights and Airport.
