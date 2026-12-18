@@ -26,7 +26,7 @@ Both branches contain the same map, local server and Cloudflare Worker. The bran
 
 The shared build sets `FLIGHTS: false` because the project could not reliably fetch aircraft data from Cloudflare's network. Use the local server to demonstrate flights. Adding OpenSky credentials to the Worker alone will not enable them.
 
-[Compare the public harbour view](ak-live1.png) · [See the setup instructions](#run-it-yourself)
+[Compare the public harbour view](waitemata-harbour-3d.png) · [See the setup instructions](#run-it-yourself)
 
 ## Explore the map
 
@@ -35,7 +35,7 @@ The shared build sets `FLIGHTS: false` because the project could not reliably fe
 3. **Change perspective.** Press Escape or select empty map space to release tracking. Switch between **Aerial** and **Night**, choose a scene or press Play for a tour that changes scene every 14 seconds. In the local Airport scene, flights take priority and ground transport switches off.
 4. **Read the conditions.** City weather includes wind, humidity and a 24-hour forecast. The briefing shows recent vehicles in view and the peak rain probability over the next six hours. The transport layer count covers the wider feed.
 
-![Cloudflare tracking Ngarapa on route BAYS with estimated speed, observation age and wake](ak-live2.png)
+![Cloudflare tracking Ngarapa on route BAYS with estimated speed, observation age and wake](ngarapa-ferry-tracking.png)
 
 *The public demo following Ngarapa. The tracker shows the age of the observation and how the speed was estimated.*
 
