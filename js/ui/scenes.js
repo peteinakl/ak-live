@@ -1,5 +1,5 @@
 export const SCENES = {
-  harbour: { title: 'Waitematā Harbour', center: [174.771, -36.836], zoom: 14.3, pitch: 48, bearing: 153 },
+  harbour: { title: 'Waitematā Harbour', center: [174.769, -36.8335], zoom: 13.65, pitch: 45, bearing: 163 },
   city: { title: 'The heart of Auckland', center: [174.767, -36.845], zoom: 15.45, pitch: 50, bearing: -27 },
   airport: { title: 'Auckland from above', center: [174.79, -37.008], zoom: 12.8, pitch: 40, bearing: 15 },
   region: { title: 'The greater Auckland region', center: [174.82, -36.88], zoom: 10, pitch: 15, bearing: 0 },
@@ -7,7 +7,7 @@ export const SCENES = {
 
 // Opening view. The initial camera (map-init.js) and the title/button state in
 // index.html must match this scene.
-export const DEFAULT_SCENE = 'city';
+export const DEFAULT_SCENE = 'harbour';
 
 export function initScenes(map, { onSelect, stopTracking, reducedMotion }) {
   let timer = null;
