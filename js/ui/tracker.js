@@ -40,7 +40,12 @@ export function startTracking(entity, type) {
   trackedType = type;
   lastPosition = null;
   cameraReadyAt = performance.now() + (reducedMotion.matches ? 0 : 1600);
-  map.flyTo({ center: entity.position.slice(0, 2), zoom: Math.max(map.getZoom(), 14.5), duration: reducedMotion.matches ? 0 : 1600 });
+  const zoom = { train: 17, ferry: 18, bus: 19, unknown: 16 };
+  map.flyTo({
+    center: entity.position.slice(0, 2),
+    zoom: Math.max(map.getZoom(), zoom[entity.mode] ?? 17),
+    pitch: 52, duration: reducedMotion.matches ? 0 : 1600,
+  });
   renderHUD(entity, type);
   hud.classList.add('visible');
   hud.inert = false;
@@ -115,7 +120,7 @@ function renderHUD(entity, type) {
     const fresh = entity.timestamp && Date.now() - entity.timestamp <= 120_000;
     const speed = fresh && entity.speed !== null ? `~${Math.round(entity.speed * 3.6)} km/h` : 'Unavailable';
     const mode = classifyRoute(entity.routeId);
-    badgeEl.textContent = mode === 'unknown' ? 'TRANSIT' : `${mode.toUpperCase()}*`;
+    badgeEl.textContent = mode === 'unknown' ? 'TRANSIT' : mode.toUpperCase();
     badgeEl.dataset.vtype = mode;
     metaEl.textContent = fresh && entity.speed !== null ? `${entity.speed <= 1.4 ? 'Stopped / moving slowly' : 'In motion'} · GPS estimate` : fresh ? 'Building a reliable speed estimate' : 'Last known position · stale';
     infoBtn.hidden = false;

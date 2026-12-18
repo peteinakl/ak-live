@@ -1,7 +1,7 @@
 import { loadConfig } from './utils/config.js';
 import { initMap, setLayers, buildStreetsStyle, buildAerialStyle, removeHillshadeLayers, addTrafficLayer, trafficTileUrl, applyNightStyle } from './map-init.js';
-import { fetchTransportData, buildTransportLayer, buildTransportTrailLayer } from './layers/transport.js';
-import { fetchAircraftData, buildAircraftLayer, buildAircraftTrailLayer } from './layers/aircraft.js';
+import { fetchTransportData, buildTransportLayers, buildTransportTrailLayer } from './layers/transport.js';
+import { fetchAircraftData, buildAircraftLayers, buildAircraftTrailLayer } from './layers/aircraft.js';
 import { fetchWeatherData, updateWeatherHUD, updateForecastStrip, fetchRadarInfo, buildRadarLayer } from './layers/weather.js';
 import { initControls, updateCounts, initBasemapToggle } from './ui/controls.js';
 import { initWeatherHud } from './ui/hud.js';
@@ -51,8 +51,8 @@ function renderMotion(now = performance.now()) {
   const vehicles = vehicleMotion.get(now);
   const aircraft = aircraftMotion.get(now);
   setLayers(overlay, [...staticLayers,
-    buildTransportLayer(vehicles, state.visible.transport),
-    buildAircraftLayer(aircraft, state.visible.aircraft),
+    ...buildTransportLayers(vehicles, state.visible.transport, map.getZoom()),
+    ...buildAircraftLayers(aircraft, state.visible.aircraft, map.getZoom()),
   ].filter(Boolean));
   syncTrackerPosition(vehicles, aircraft);
 }
@@ -80,7 +80,20 @@ function rebuildLayers() {
   requestAnimation();
 }
 
+const followButtons = document.querySelectorAll('[data-follow]');
+function followTarget(mode) {
+  const now = Date.now();
+  const candidates = state.vehicles.filter(v => v.mode === mode && v.positionQuality !== 'rejected'
+    && v.timestamp && now - v.timestamp < 120000);
+  // Prefer movement, then proximity to the current view. Never rank by raw feed speed.
+  const centre = map.getCenter();
+  const distance = v => centre.distanceTo(v.position);
+  return candidates.sort((a, b) => Number(b.speed > 1.4) - Number(a.speed > 1.4)
+    || distance(a) - distance(b))[0];
+}
+
 function updateUI() {
+  for (const button of followButtons) button.disabled = !followTarget(button.dataset.follow);
   updateFreshness(state.feeds, state.radarInfo);
   if (map) updateBriefing(state, map);
   updateTracker(state.vehicles, state.aircraft);
@@ -149,21 +162,31 @@ async function init() {
   const { title: _title, ...initialView } = SCENES[DEFAULT_SCENE];
   const result = initMap(buildAerialStyle(config.LINZ_API_KEY), initialView, ({ object, layer }) => {
     if (!object) { stopTracking(); return; }
-    if (layer.id === 'transport-layer') startTracking(object, 'transport');
-    if (layer.id === 'aircraft-layer') startTracking(object, 'aircraft');
+    if (layer.id.startsWith('transport-')) startTracking(object, 'transport');
+    if (layer.id === 'aircraft-model') startTracking(object, 'aircraft');
     requestAnimation();
   });
   map = result.map;
   overlay = result.overlay;
+  map.on('zoom', requestAnimation);
   initTracker(map, { onStart: () => scenes?.stopTour() });
   scenes = initScenes(map, {
     reducedMotion, stopTracking,
     onSelect: id => {
       setVisible('transport', id !== 'airport' || !flightsEnabled);
       if (flightsEnabled) setVisible('aircraft', id !== 'city');
-      setVisible('traffic', id === 'city' || id === 'region');
+      setVisible('traffic', id === 'region');
     },
   });
+  for (const button of followButtons) {
+    button.addEventListener('click', () => {
+      const target = followTarget(button.dataset.follow);
+      if (!target) return;
+      if (!state.visible.transport) setVisible('transport', true);
+      const current = vehicleMotion.get().find(v => v.id === target.id);
+      if (current) startTracking(current, 'transport');
+    });
+  }
   initControls({
     onTransportToggle: v => setVisible('transport', v), onAircraftToggle: v => setVisible('aircraft', v),
     onWeatherToggle: v => setVisible('weather', v), onTrafficToggle: v => setVisible('traffic', v),

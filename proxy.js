@@ -4,6 +4,7 @@
 
 import http from 'http';
 import https from 'https';
+import { readFile } from 'node:fs/promises';
 
 const { CONFIG } = await import('./config.local.js');
 
@@ -131,6 +132,27 @@ http.createServer(async (req, res) => {
   }
 
   const { pathname, search } = parsed;
+
+  // Serve only the app. Never serve the repository root or the private config.
+  if (pathname === '/config.local.js') {
+    const { MAPTILER_KEY, LINZ_API_KEY, TOMTOM_API_KEY } = CONFIG;
+    res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' });
+    res.end('export const CONFIG = ' + JSON.stringify({ MAPTILER_KEY, LINZ_API_KEY, TOMTOM_API_KEY }));
+    return;
+  }
+  if (pathname === '/' || pathname === '/index.html' || /^\/(?:js|css)\/[a-z0-9_/-]+\.(?:js|css)$/i.test(pathname)) {
+    const asset = pathname === '/' ? '/index.html' : pathname;
+    const mime = asset.endsWith('.html') ? 'text/html' : asset.endsWith('.css') ? 'text/css' : 'text/javascript';
+    try {
+      const data = await readFile(new URL('.' + asset, import.meta.url));
+      res.writeHead(200, { 'Content-Type': mime });
+      res.end(data);
+    } catch {
+      res.writeHead(404);
+      res.end();
+    }
+    return;
+  }
 
   // AT transport API
   if (pathname.startsWith('/at/')) {

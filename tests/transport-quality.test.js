@@ -61,8 +61,17 @@ test('timestamp normalization, route uncertainty and distance handle expected fo
   assert.equal(observationTime(now / 1000), now);
   assert.equal(observationTime(now), now);
   assert.equal(observationTime('bad'), null);
-  assert.equal(classifyRoute('MTIA-209'), 'unknown');
+  assert.equal(classifyRoute('MTIA-209'), 'ferry');
   assert.equal(classifyRoute('FERRY-1'), 'ferry');
   assert.equal(classifyRoute('WEST-1'), 'train');
   assert.equal(distanceMetres([174.76, -36.85], [174.76, -36.85]), 0);
+});
+
+test('Auckland timetable distinguishes ferries, rail, replacement buses and unmatched routes', () => {
+  for (const id of ['DEV-209', 'MTID-241', 'PINE-210', 'BIRK-240', 'BAYS-240']) {
+    assert.equal(classifyRoute(id), 'ferry');
+  }
+  for (const id of ['E-W-201', 'O-W-201', 'S-C-201']) assert.equal(classifyRoute(id), 'train');
+  for (const id of ['NX1-203', 'RBE-402', '75-202']) assert.equal(classifyRoute(id), 'bus');
+  for (const id of ['WESTERNER', 'STONE', 'OTHER-209', null]) assert.equal(classifyRoute(id), 'unknown');
 });

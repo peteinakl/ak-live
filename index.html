@@ -10,9 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css">
-  <script src="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js"></script>
-  <script src="https://unpkg.com/deck.gl@9/dist.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/deck.gl@9.4.2/dist.min.js"></script>
 
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -96,8 +96,12 @@
       <button id="basemap-streets" class="basemap-btn" aria-pressed="false">Night</button>
       <button id="basemap-aerial"  class="basemap-btn active" aria-pressed="true">Aerial</button>
     </div>
-    <div class="map-legend"><span style="color:#4a9eff">▲ Transit</span><span style="color:#30c8b4">▲ Ferry*</span><span style="color:#ff9040">▲ Rail*</span><span style="color:#ffa040" data-feature="flights">✈ Flight</span></div>
-    <p class="legend-note">* Mode inferred from route code.<br>Positions smoothed between observations.</p>
+    <div class="map-legend">
+      <span style="color:#51baff">Bus</span><span style="color:#39efd0">Ferry</span>
+      <span style="color:#ffb449">Rail</span><span style="color:#c9dae8">Unidentified</span>
+      <span style="color:#ffd284" data-feature="flights">Flight</span>
+    </div>
+    <p class="legend-note">Select a vehicle to follow it.<br>Models enlarged at wide zooms.</p>
     <div id="radar-age" class="feed-age">Radar connecting</div>
     </div>
   </details>
@@ -105,7 +109,12 @@
   <details id="city-briefing" class="panel briefing-panel" open>
     <summary class="panel-header"><span class="live-dot"></span>AUCKLAND NOW <span class="summary-chevron">⌄</span></summary>
     <div class="briefing-body">
-      <p class="briefing-intro">A closer look at the city.</p>
+      <div class="follow-fleet" aria-label="Follow a live vehicle">
+        <span>Follow</span>
+        <button data-follow="ferry" disabled>Ferry</button>
+        <button data-follow="train" disabled>Train</button>
+        <button data-follow="bus" disabled>Bus</button>
+      </div>
       <button id="insight-transport" class="insight" type="button"><span class="insight-icon transit">↗</span><span><strong id="insight-transport-title">Connecting to transport</strong><span id="insight-transport-detail">Waiting for live observations</span></span><span class="insight-arrow">↗</span></button>
       <button id="insight-aircraft" class="insight" type="button" data-feature="flights"><span class="insight-icon flights">✈</span><span><strong id="insight-aircraft-title">Watching the skies</strong><span id="insight-aircraft-detail">Waiting for live observations</span></span><span class="insight-arrow">↗</span></button>
       <button id="insight-weather" class="insight" type="button"><span class="insight-icon rain">☂</span><span><strong id="insight-weather-title">Looking ahead</strong><span id="insight-weather-detail">Waiting for the hourly forecast</span></span><span class="insight-arrow">↗</span></button>
@@ -115,7 +124,7 @@
   <nav class="panel scene-nav" aria-label="Explore Auckland">
     <button class="scene-btn" data-scene="harbour" aria-pressed="false">Harbour</button>
     <button class="scene-btn active" data-scene="city" aria-pressed="true">City centre</button>
-    <button class="scene-btn" data-scene="airport" aria-pressed="false">Airport</button>
+    <button class="scene-btn" data-feature="flights" data-scene="airport" aria-pressed="false">Airport</button>
     <button class="scene-btn" data-scene="region" aria-pressed="false">Region</button>
     <button id="tour-toggle" class="tour-btn" aria-pressed="false" aria-label="Start Auckland tour">▷</button>
   </nav>
@@ -138,7 +147,7 @@
     <div class="tracker-detail" id="tracker-detail"></div>
     <div class="tracker-data-note" id="tracker-data-note" aria-hidden="true">
       <p><span class="note-label">Speed</span> is an interval estimate from recent GPS positions and observation times. Feed speed readings are not used. GPS jitter, implausible movement and acceleration spikes are filtered; uncertain speeds are unavailable.</p>
-      <p><span class="note-label">Mode</span> is inferred only for recognised rail or ferry route codes. Other vehicles are labelled transit because route codes can be ambiguous.</p>
+      <p><span class="note-label">Mode</span> uses AT timetable routes and recognised rail or ferry codes. Grey dots have no confirmed mode. Models show typical dimensions. Positions are smoothed between updates.</p>
       <p>Smoothed positions can lag the latest observation by up to one refresh interval.</p>
     </div>
     <button class="tracker-info-btn" id="tracker-info-btn" aria-label="About this data" aria-expanded="false" aria-controls="tracker-data-note">i</button>

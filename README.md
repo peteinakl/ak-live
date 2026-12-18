@@ -2,24 +2,20 @@
 
 Real-time geospatial dashboard for Auckland — public transport, aircraft, and weather rendered over a vector basemap using MapLibre GL JS and deck.gl.
 
-![Auckland Live — overview](ak-live1.png)
-![Auckland Live — vehicle tracking](ak-live2.png)
+## Presentation setup
 
-## Running locally
+Use Node 24. On macOS the launchers use Homebrew's node@24 when available. Keep the terminal window open.
 
-You need two terminals.
+| Edition | Launcher | Browser |
+| --- | --- | --- |
+| Full local app with OpenSky | `Auckland Live.command` or `node proxy.js` | http://127.0.0.1:3001/ |
+| Cloudflare preview | `Cloudflare Preview.command` or `npm run dev:worker` | http://127.0.0.1:8787/ |
 
-**Terminal 1 — API proxy** (handles CORS + injects API keys):
-```bash
-node proxy.js
-```
+Both use `config.local.js`. For the preview, install dependencies with `npm ci` and set the Worker secrets in `.dev.vars`. Keep these files private.
 
-**Terminal 2 — static file server:**
-```bash
-npx serve .
-```
+Start in City centre. After two updates, choose Harbour and use **Follow → Ferry**. The buttons prefer moving vehicles and disable when there are no fresh observations. Escape releases tracking. The play button cycles through the available scenes. The site pauses after five minutes without input.
 
-Then open `http://localhost:3000` (or whatever port `serve` picks).
+Models use typical dimensions in metres with a minimum size for visibility at wider views. They are illustrative and do not identify exact vehicle models. The local server serves only the frontend, browser tile keys and proxy routes.
 
 ## Config
 
@@ -87,7 +83,7 @@ npx wrangler secret put TOMTOM_API_KEY
 npm run deploy                                # builds dist/ then wrangler deploy
 ```
 
-`scripts/build.mjs` copies only `index.html`, `css/` and `js/` into `dist/`, writes a public-keys-only `config.local.js`, and aborts if any server-only secret appears in the bundle. To test the Worker locally, put the two secrets in `.dev.vars` and run `npm run dev:worker`. Open it at `http://[::1]:8787`: `localhost` makes the app use `proxy.js` instead.
+`scripts/build.mjs` copies only `index.html`, `css/` and `js/` into `dist/`, writes a public-keys-only `config.local.js`, and aborts if any server-only secret appears in the bundle. To test the Worker locally, put the two secrets in `.dev.vars` and run `npm run dev:worker`. Open it at `http://[::1]:8787`: localhost on port 8787 also works.
 
 ## Stack
 
@@ -111,11 +107,11 @@ npm run deploy                                # builds dist/ then wrangler deplo
 
 ## What's built
 
-- Live transport symbols (blue=transit, orange=inferred rail, teal=inferred ferry) with 2-min fading trails
-- Heading-oriented aircraft symbols coloured by altitude (orange shades → green on ground)
-- **Vehicle follow mode** — click any dot to lock on: map flies to zoom 15 and tracks the vehicle each poll
-  - Tracker HUD slides in at top-centre with estimated speed, observation age, data quality and technical details
-  - On-map callout: two staggered pulsing lock-on rings + glass label tag above the vehicle
+- 3D transport models (blue buses, orange trains, teal ferries) and grey dots for unmatched observations with 2-min fading trails
+- Local aircraft models aligned to heading with altitude-coloured trails
+- **Vehicle follow mode** — select a vehicle to zoom in and track its motion
+  - Tracker HUD shows estimated speed, observation age, data quality and technical details
+  - On-map callout: selection ring and label above the vehicle
   - Click empty map or ✕ to release; auto-releases if vehicle drops off the feed
   - AT data quality note (ⓘ, transport only) — explains GPS speed estimates and uncertain vehicle modes
 - 24h hourly forecast strip (temperature, conditions, rain probability)
@@ -130,11 +126,11 @@ npm run deploy                                # builds dist/ then wrangler deplo
 ## Known data quality issues
 
 - **AT speed data**: Reported speed can spike to implausible values. Displayed speeds now use filtered GPS interval estimates instead; see the estimation rules below.
-- **AT vehicle mode**: The current feed parser has no authoritative mode lookup. Recognised rail and ferry route codes are marked as inferred; all other vehicles are labelled Transit.
+- **AT vehicle mode**: Exact route IDs use the [AT timetable](https://gtfs.at.govt.nz/gtfs.zip) from 17 December 2026. Legacy rail and ferry codes have a limited fallback. Missing routes can remain unidentified. Regenerate with `python3 scripts/routes.py /path/to/gtfs.zip` when the timetable changes.
 
 ## What's not built yet
 
-- Authoritative route names, modes, destinations and stop predictions
+- Authoritative route names, destinations and stop predictions
 
 ## October 2026 visual and data-quality update
 
@@ -175,12 +171,11 @@ Displayed speeds are labelled **estimated** (`~`), are not instantaneous speeds,
 and can understate travel around curves because the estimate uses straight-line
 GPS displacement. The 12-metre deadband can understate very slow movement.
 Displayed positions interpolate between received points and can lag the latest
-observation by up to ten seconds. They are not predicted positions or road-snapped
+observation by up to ten seconds locally or twenty seconds on the shared demo. They are not predicted positions or road-snapped
 routes. Unknown vehicle modes are labelled **Transit**, avoiding false bus labels.
 
 The local API proxy binds to `127.0.0.1` and permits only HTTP loopback browser
-origins. Start it with `node proxy.js`; serve the frontend with `npx serve .` as
-before. The UI pauses polling in hidden tabs, resumes on return, prevents overlapping
+origins. Start the proxy and frontend together with `node proxy.js`. The UI pauses polling in hidden tabs, resumes on return, prevents overlapping
 requests per feed and times out feed requests after 15 seconds.
 
 Run the speed-filter and motion regression checks with:

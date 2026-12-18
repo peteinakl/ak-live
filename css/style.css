@@ -1065,3 +1065,29 @@ details:not([open]) > summary { margin-bottom: 0; }
   letter-spacing: 1px;
   cursor: pointer;
 }
+
+.map-legend { font-size: 11px; gap: 9px; }
+.map-legend span::before { content: ''; display: inline-block; width: 10px; height: 5px; margin-right: 5px; background: currentColor; border-radius: 2px; }
+.map-legend span:nth-child(4)::before { width: 6px; height: 6px; border-radius: 50%; }
+body.tracking .scene-heading, body.tracking .track-ring { display: none; }
+.track-marker .track-lock-ring { width: 130px; height: 130px; border: 1px dashed #92eafd90; }
+.track-marker .track-callout { bottom: 66px; }
+
+.follow-fleet { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font: 600 14px 'Manrope', sans-serif; }
+.follow-fleet span { margin-right: auto; }
+.follow-fleet button { color: #51baff; font: inherit; font-size: 12px; padding: 7px 11px; background: #0b1a2966; border: 1px solid currentColor; border-radius: 20px; cursor: pointer; }
+.follow-fleet [data-follow="ferry"] { color: #39efd0; }
+.follow-fleet [data-follow="train"] { color: #ffb449; }
+.follow-fleet button:hover:enabled { background: #ffffff20; }
+.follow-fleet button:disabled { opacity: .42; cursor: default; }
+body.tracking .controls-panel { visibility: hidden; }
+@media (min-width: 901px) {
+  .tracker-hud.visible { top: 28px; left: auto; right: 28px; transform: none; }
+}
+@media (max-width: 600px) {
+  .tracker-hud.visible { top: 74px; max-height: calc(50dvh - 155px); }
+  .controls-panel[open] { width: 204px; }
+}
+@media (max-height: 740px) and (min-width: 901px) {
+  .briefing-panel[open] { max-height: calc(100dvh - 440px); overflow-y: auto; }
+}

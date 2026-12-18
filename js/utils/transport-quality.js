@@ -1,3 +1,5 @@
+import { routeModes } from './route-modes.js';
+
 // GTFS speeds are m/s. Estimate interval-average speed using observation time,
 // not receipt time, so repeated polls cannot manufacture movement or acceleration.
 export function distanceMetres(a, b) {
@@ -10,10 +12,11 @@ export function distanceMetres(a, b) {
 }
 
 export function classifyRoute(routeId) {
-  const r = String(routeId ?? '').toUpperCase();
-  if (r.includes('FERRY')) return 'ferry';
-  if (['EAST', 'WEST', 'SOUTH', 'ONE', 'PUK'].some(t => r.includes(t))) return 'train';
-  return 'unknown'; // Bus-like route codes alone do not reliably identify mode.
+  const id = String(routeId ?? '').trim().toUpperCase();
+  if (routeModes.has(id)) return routeModes.get(id);
+  if (/^FERRY(?:-|$)/.test(id)) return 'ferry';
+  if (/^(EAST|WEST|SOUTH|ONE|PUK)(?:-|$)/.test(id)) return 'train';
+  return 'unknown';
 }
 
 export function observationTime(value) {

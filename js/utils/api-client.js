@@ -2,9 +2,9 @@
 // Routes API calls through local proxy on localhost, or CF Worker in production.
 
 const IS_LOCAL =
-  location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  ['localhost', '127.0.0.1'].includes(location.hostname) && location.port !== '8787';
 
-const PROXY_BASE = 'http://localhost:3001';
+const PROXY_BASE = 'http://127.0.0.1:3001';
 
 // The shared demo's Worker refreshes AT every 20s and OpenSky every 30s, so
 // polling faster in production would only spend Worker request quota.

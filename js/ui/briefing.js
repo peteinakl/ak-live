@@ -41,7 +41,7 @@ export function updateBriefing({ vehicles, aircraft, weather, feeds }, map) {
   if (!feeds.transport.updatedAt || feeds.transport.error || now - feeds.transport.updatedAt > STALE_MS.transport) {
     setInsight('transport', feeds.transport.updatedAt ? 'Transport feed is stale' : 'Transport is connecting', 'Live activity will appear when observations arrive', true);
   } else {
-    setInsight('transport', `${transit.length.toLocaleString()} transit vehicles in view`,
+    setInsight('transport', `${transit.length.toLocaleString()} transit vehicle${transit.length === 1 ? '' : 's'} in view`,
       estimates ? `${moving} moving · ${estimates} GPS speed estimates · Explore the region` : 'Building GPS speed estimates · Explore the region');
   }
 

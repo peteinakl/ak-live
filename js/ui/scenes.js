@@ -1,6 +1,6 @@
 export const SCENES = {
-  harbour: { title: 'Waitematā Harbour', center: [174.773, -36.828], zoom: 12.8, pitch: 50, bearing: 145 },
-  city: { title: 'The heart of Auckland', center: [174.763, -36.848], zoom: 14.2, pitch: 55, bearing: 160 },
+  harbour: { title: 'Waitematā Harbour', center: [174.771, -36.836], zoom: 14.3, pitch: 48, bearing: 153 },
+  city: { title: 'The heart of Auckland', center: [174.767, -36.845], zoom: 15.45, pitch: 50, bearing: -27 },
   airport: { title: 'Auckland from above', center: [174.79, -37.008], zoom: 12.8, pitch: 40, bearing: 15 },
   region: { title: 'The greater Auckland region', center: [174.82, -36.88], zoom: 10, pitch: 15, bearing: 0 },
 };
@@ -43,7 +43,7 @@ export function initScenes(map, { onSelect, stopTracking, reducedMotion }) {
   buttons.forEach(button => button.addEventListener('click', () => select(button.dataset.scene)));
   tour.addEventListener('click', () => {
     if (timer) { stopTour(); map.stop(); return; }
-    const sequence = Object.keys(SCENES);
+    const sequence = buttons.filter(button => !button.hidden).map(button => button.dataset.scene);
     select(current, true);
     tour.textContent = 'Ⅱ';
     tour.setAttribute('aria-pressed', 'true');

@@ -45,7 +45,8 @@ export function buildAerialStyle(linzKey) {
         attribution: '© <a href="https://www.linz.govt.nz" target="_blank">LINZ</a> CC BY 4.0',
       },
     },
-    layers: [{ id: 'linz-aerial-layer', type: 'raster', source: 'linz-aerial' }],
+    layers: [{ id: 'linz-aerial-layer', type: 'raster', source: 'linz-aerial',
+      paint: { 'raster-saturation': -.32, 'raster-brightness-max': .69, 'raster-contrast': .12 } }],
   };
 }
 

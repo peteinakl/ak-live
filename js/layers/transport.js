@@ -2,21 +2,13 @@
 import { fetchAT } from '../utils/api-client.js';
 import { classifyRoute } from '../utils/transport-quality.js';
 
-// AT route classification — by routeId prefix
+import { fleetLayers } from './fleet.js';
 const ROUTE_COLOR = {
-  unknown: [74, 158, 255, 230],
+  unknown: [177, 195, 208, 180],
+  bus: [74, 178, 255, 240],
   train: [255, 140, 30, 220],
   ferry: [30, 200, 180, 220],
 };
-
-// AT route_id format is typically "{PREFIX}-{number}" e.g. "DEV-209"
-// Extract a display-friendly label from it.
-function routeLabel(routeId) {
-  if (!routeId) return null;
-  // Try to grab the numeric part: "DEV-209" → "209", "NX1" → "NX1"
-  const m = routeId.match(/^[A-Z]+-(\d+)/);
-  return m ? m[1] : routeId.split('-')[0];
-}
 
 export async function fetchTransportData() {
   const data = await fetchAT('/vehiclelocations');
@@ -40,10 +32,11 @@ export async function fetchTransportData() {
     vehicles.push({
       id:        entity.id,
       position:  [lon, lat],
-      bearing:   v.position.bearing ?? 0,
+      bearing:   Number(v.position.bearing) || 0,
       reportedSpeed: v.position.speed ?? null, // Kept for diagnostics; never shown as verified speed.
       routeId:   rawRouteId,
-      routeLabel: routeLabel(rawRouteId),     // display label e.g. "209"
+      routeLabel: String(rawRouteId).replace(/-\d+$/, ''),
+      mode: classifyRoute(rawRouteId),
       vehicleLabel: label,                    // e.g. "Korora" for ferries
       vehicleId: v.vehicle?.id ?? entity.id,
       startTime: v.trip?.start_time ?? null,
@@ -84,26 +77,8 @@ export function buildTransportTrailLayer(trails, visible) {
   });
 }
 
-const VEHICLE_ICON = {
-  url: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><path fill="white" d="M16 3 26 25 16 21 6 25Z"/></svg>')}`,
-  width: 32, height: 32, anchorX: 16, anchorY: 16, mask: true,
-};
-
-export function buildTransportLayer(vehicles, visible) {
-  return new deck.IconLayer({
-    id: 'transport-layer',
-    data: vehicles,
-    visible,
-    pickable: true,
-    getIcon: () => VEHICLE_ICON,
-    billboard: false,
-    getPosition: d => d.position,
-    getColor: d => {
-      const color = ROUTE_COLOR[classifyRoute(d.routeId)];
-      return [...color.slice(0, 3), d.positionQuality === 'rejected' || !d.timestamp || Date.now() - d.timestamp > 120_000 ? 80 : color[3]];
-    },
-    getAngle: d => -d.bearing,
-    getSize: 16,
-    sizeUnits: 'pixels',
-  });
+export function buildTransportLayers(vehicles, visible, zoom) {
+  const groups = { bus: [], train: [], ferry: [], unknown: [] };
+  for (const vehicle of vehicles) groups[vehicle.mode].push(vehicle);
+  return fleetLayers(groups, visible, zoom);
 }

@@ -1,13 +1,7 @@
 // js/layers/aircraft.js
 import { fetchOpenSky } from '../utils/api-client.js';
 
-// White top-down plane silhouette pointing up (north).
-const PLANE_SVG = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">' +
-  '<path d="M12 1C13 1 14 6 14 11L23 17L23 19L14 16L13 22L16 23L16 25L12 24L8 25L8 23L11 22L10 16L1 19L1 17L10 11C10 6 11 1 12 1Z" fill="white"/>' +
-  '</svg>'
-)}`;
-const PLANE_ICON = { url: PLANE_SVG, width: 24, height: 24, anchorX: 12, anchorY: 12, mask: true };
+import { fleetLayers } from './fleet.js';
 
 // Bounding box: upper North Island / Hauraki Gulf (catches NZAA approach traffic)
 const BBOX = 'lamin=-37.1&lomin=174.5&lamax=-36.6&lomax=175.1';
@@ -75,18 +69,6 @@ export function buildAircraftTrailLayer(trails, visible) {
   });
 }
 
-export function buildAircraftLayer(aircraft, visible) {
-  return new deck.IconLayer({
-    id: 'aircraft-layer',
-    data: aircraft,
-    visible,
-    pickable: true,
-    getIcon: () => PLANE_ICON,
-    billboard: false,
-    getPosition: d => d.position,
-    getColor: d => [...getColor(d).slice(0, 3), !d.timestamp || Date.now() - d.timestamp > 120_000 ? 90 : 245],
-    getAngle: d => -d.heading,
-    getSize: d => d.onGround ? 21 : 29,
-    sizeUnits: 'pixels',
-  });
+export function buildAircraftLayers(aircraft, visible, zoom) {
+  return fleetLayers({ aircraft }, visible, zoom);
 }
