@@ -13,7 +13,7 @@ Use Node 24. On macOS the launchers use Homebrew's node@24 when available. Keep 
 
 Both use `config.local.js`. For the preview, install dependencies with `npm ci` and set the Worker secrets in `.dev.vars`. Keep these files private.
 
-The map opens over Waitematā Harbour. After two updates, use **Follow → Ferry**. The buttons prefer moving vehicles and disable when there are no fresh observations. Escape releases tracking. The play button cycles through the available scenes. The site pauses after five minutes without input.
+The map opens over Waitematā Harbour. Traffic appears as tiles arrive. Turning it off keeps it off across scenes and basemaps until reload. After two updates, use **Follow → Ferry**. The buttons prefer moving vehicles and disable when there are no fresh observations. Escape releases tracking. The play button cycles through the available scenes. The site pauses after five minutes without input.
 
 Models use typical dimensions in metres with a minimum size for visibility at wider views. They are illustrative and do not identify exact vehicle models. The local server serves only the frontend, browser tile keys and proxy routes.
 
@@ -72,7 +72,7 @@ One Cloudflare Worker serves the static site and proxies the keyed APIs. It is b
 
 - **AT** goes through one global Durable Object. It refreshes at most every 20s, shares each upstream call across all viewers, and enforces a daily budget (`AT_DAILY_BUDGET` in `wrangler.jsonc`).
 - **Flights are hidden on the shared demo.** OpenSky, adsb.lol and adsb.fi all refuse requests from Cloudflare's network (timeout, 429 and 403 respectively), so the build sets `FLIGHTS: false`. Local dev keeps OpenSky flights through `proxy.js`.
-- **TomTom traffic tiles** are proxied (the key stays server-side), limited to z10–15 over greater Auckland, and capped by `TILE_DAILY_BUDGET`.
+- **TomTom traffic tiles** are proxied (the key stays server-side), limited to z10–15 over greater Auckland, and capped by `TILE_DAILY_BUDGET`. The Worker reuses successful traffic tiles at the same edge for three minutes before spending another budget slot.
 - **The browser** only receives the MapTiler and LINZ keys. Restrict the MapTiler key's allowed origins to the demo URL in the MapTiler dashboard.
 - **Idle pause:** after 5 minutes without interaction, polling stops until the viewer taps to resume.
 
