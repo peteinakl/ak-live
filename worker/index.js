@@ -121,10 +121,17 @@ async function handleFeed(env, name) {
   });
 }
 
-async function handleTraffic(env, path) {
+async function handleTraffic(env, url, ctx) {
+  const path = url.pathname;
   const match = path.match(/^\/api\/traffic\/(\d+)\/(\d+)\/(\d+)\.png$/);
   const [z, x, y] = match ? match.slice(1).map(Number) : [];
   if (!match || !isAllowedTrafficTile(z, x, y)) return json(404, { error: 'Tile outside demo area' });
+
+  // Reuse the public tile at this edge before reserving another upstream
+  // request. Ignore query strings and normalise coordinates for a shared key.
+  const key = new Request(new URL(`/api/traffic/${z}/${x}/${y}.png`, url.origin));
+  const cached = await caches.default.match(key);
+  if (cached) return cached;
 
   const empty = () => new Response(EMPTY_PNG, {
     headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=600' },
@@ -134,18 +141,21 @@ async function handleTraffic(env, path) {
   const upstream = `https://api.tomtom.com/traffic/map/4/tile/flow/relative0/${z}/${x}/${y}.png?key=${env.TOMTOM_API_KEY}&tileSize=256`;
   const res = await fetch(upstream, { cf: { cacheTtl: 300, cacheEverything: true } });
   if (!res.ok) return empty();
-  return new Response(res.body, {
+  const tile = new Response(res.body, {
     headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=180' },
   });
+  ctx.waitUntil(caches.default.put(key, tile.clone()).catch(() => console.warn('Traffic tile cache write failed')));
+  return tile;
 }
 
 export default {
-  async fetch(request, env) {
-    const { pathname } = new URL(request.url);
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const { pathname } = url;
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (request.method !== 'GET') return json(405, { error: 'GET only' });
     if (ROUTES[pathname]) return handleFeed(env, ROUTES[pathname]);
-    if (pathname.startsWith('/api/traffic/')) return handleTraffic(env, pathname);
+    if (pathname.startsWith('/api/traffic/')) return handleTraffic(env, url, ctx);
     return json(404, { error: 'Unknown API route' });
   },
 };

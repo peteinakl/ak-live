@@ -155,6 +155,13 @@ function setVisible(name, value) {
 async function init() {
   weatherHud = initWeatherHud();
   const config = await loadConfig();
+  // MapLibre loads only visible layers. Enable traffic once, then respect
+  // the viewer's choice across scene changes and basemap reloads.
+  const trafficAvailable = Boolean(config.TRAFFIC_PROXY ||
+    (config.TOMTOM_API_KEY && !config.TOMTOM_API_KEY.startsWith('YOUR_')));
+  const trafficToggle = document.getElementById('toggle-traffic');
+  trafficToggle.disabled = !trafficAvailable;
+  trafficToggle.checked = state.visible.traffic = trafficAvailable;
   // The shared demo has no flights feed (see worker/index.js); hide its UI.
   if (config.FLIGHTS === false) {
     flightsEnabled = false;
@@ -177,7 +184,6 @@ async function init() {
     onSelect: id => {
       setVisible('transport', id !== 'airport' || !flightsEnabled);
       if (flightsEnabled) setVisible('aircraft', id !== 'city');
-      setVisible('traffic', id === 'region');
     },
   });
   for (const button of followButtons) {
@@ -235,7 +241,7 @@ async function init() {
   let started = false;
   map.on('style.load', () => {
     if (currentBasemap === 'streets') { removeHillshadeLayers(map); applyNightStyle(map); }
-    if (config.TOMTOM_API_KEY || config.TRAFFIC_PROXY) {
+    if (trafficAvailable) {
       addTrafficLayer(map, trafficTileUrl(config));
       map.setLayoutProperty('tomtom-traffic-flow', 'visibility', state.visible.traffic ? 'visible' : 'none');
     }
