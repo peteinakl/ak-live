@@ -4,7 +4,7 @@
 
 Watch ferries cross Waitematā Harbour, follow a bus through Auckland or see where traffic slows on the Harbour Bridge. Auckland Live combines live transport positions, road traffic, weather and rain radar on an interactive 3D map. The public demo opens in your browser without an account or API keys.
 
-[![Auckland Live over Waitematā Harbour with ferries, buses, traffic on the Harbour Bridge and a city forecast](ak-live1.png)](https://ak-live.peter-mangin.workers.dev/)
+[![Auckland Live over Waitematā Harbour with ferries, buses, traffic on the Harbour Bridge and a city forecast](waitemata-harbour-3d.png)](https://ak-live.peter-mangin.workers.dev/)
 
 ## Try it on the harbour
 
@@ -12,7 +12,7 @@ Watch ferries cross Waitematā Harbour, follow a bus through Auckland or see whe
 2. Under **Auckland now**, choose **Follow → Ferry** or select a vessel on the map. Watch the wake and recent path. Speed estimates appear after two usable GPS observations.
 3. Press **Escape** to release the camera. Choose **City centre** for a closer look at the streets, **Region** for the wider network or **Play** for a guided tour.
 
-![Following the ferry Ngarapa on the BAYS route with its wake, estimated speed and observation age](ak-live2.png)
+![Following the ferry Ngarapa on the BAYS route with its wake, estimated speed and observation age](ngarapa-ferry-tracking.png)
 
 *The public demo following Ngarapa on the BAYS route. The tracker shows how recently the ferry reported its position.*
 
